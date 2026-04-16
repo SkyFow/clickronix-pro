@@ -1,0 +1,30 @@
+{
+  "name": "clickronix-pro",
+  "version": "2.0.0",
+  "description": "Jeu Clickronix PRO",
+  "author": "TonNom",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3"
+  },
+  "build": {
+    "appId": "clickronix.pro",
+    "productName": "Clickronix PRO",
+    "win": {
+      "target": "nsis"
+    },
+    "publish": [
+      {
+        "provider": "github"
+      }
+    ]
+  }
+}
