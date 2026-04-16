@@ -1,49 +1,62 @@
-var electron = require('electron');
-var app = electron.app;
-var BrowserWindow = electron.BrowserWindow;
-
+const { app, BrowserWindow } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 
-var win = null;
+let win;
 
 function createWindow() {
   win = new BrowserWindow({
     width: 1100,
     height: 700,
     backgroundColor: "#020617",
+    resizable: true,
+    autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
     }
   });
 
-  win.loadURL('file://' + __dirname + '/index.html');
+  // 🔥 PLUS PROPRE QUE loadURL
+  win.loadFile(path.join(__dirname, 'index.html'));
 
-  win.setMenu(null);
-
-  win.on('closed', function () {
+  win.on('closed', () => {
     win = null;
   });
 }
 
-app.on('ready', function () {
+/* APP READY */
+app.whenReady().then(() => {
   createWindow();
 
-  // 🔄 CHECK UPDATE
-  autoUpdater.checkForUpdatesAndNotify();
+  // 🔄 AUTO UPDATE CHECK
+  try {
+    autoUpdater.checkForUpdatesAndNotify();
+  } catch (err) {
+    console.log("Update system disabled or error:", err.message);
+  }
 });
 
-// 🔔 UPDATE EVENTS
+/* UPDATE EVENTS */
 autoUpdater.on('update-available', () => {
   console.log("🔄 Mise à jour disponible...");
 });
 
 autoUpdater.on('update-downloaded', () => {
-  console.log("✅ Mise à jour téléchargée, redémarrage...");
+  console.log("✅ Mise à jour téléchargée → redémarrage...");
   autoUpdater.quitAndInstall();
 });
 
-app.on('window-all-closed', function () {
-  app.quit();
+/* MAC SUPPORT (optionnel mais propre) */
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});
+
+/* CLOSE APP */
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
 });

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <title>Clickronix PRO+</title>
+
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
 
 <style>
@@ -18,24 +18,17 @@ justify-content:center;
 align-items:center;
 }
 
-/* SCREENS */
 .screen{display:none;text-align:center}
 .active{display:block}
 
-/* MENU */
 .menu h1{
 font-size:40px;
 margin-bottom:20px;
 text-shadow:0 0 20px #38bdf8;
 }
 
-/* LAYOUT */
-.container{
-display:flex;
-gap:20px;
-}
+.container{display:flex;gap:20px;}
 
-/* PANELS */
 .panel{
 background:rgba(255,255,255,0.05);
 padding:20px;
@@ -43,11 +36,9 @@ border-radius:15px;
 border:1px solid rgba(255,255,255,0.1);
 }
 
-/* GAME */
 .game{width:320px;text-align:center}
-.shop{width:260px}
+.shop{width:280px}
 
-/* BUTTON */
 button{
 cursor:pointer;
 border:none;
@@ -58,7 +49,6 @@ width:100%;
 font-family:Orbitron;
 }
 
-/* CLICK */
 #clickBtn{
 width:180px;height:180px;
 border-radius:50%;
@@ -68,39 +58,22 @@ transition:0.1s;
 }
 #clickBtn:active{transform:scale(0.9);}
 
-/* SHOP */
 .section{
 margin-top:15px;
 padding-top:10px;
 border-top:1px solid rgba(255,255,255,0.1);
 }
+
 .upgrade{
 background:#0f172a;
 margin-top:5px;
 padding:8px;
 border-radius:8px;
+cursor:pointer;
 }
 .upgrade:hover{background:#1e293b}
 
-/* FLOAT */
-.float{
-position:absolute;
-color:#38bdf8;
-animation:up 0.8s forwards;
-pointer-events:none;
-}
-
-@keyframes up{
-0%{opacity:1}
-100%{opacity:0;transform:translateY(-60px)}
-}
-
-/* SETTINGS */
-.topbar{
-position:absolute;
-top:10px;
-right:10px;
-}
+.topbar{position:absolute;top:10px;right:10px;}
 
 .modal{
 position:fixed;
@@ -117,34 +90,28 @@ background:#020617;
 padding:20px;
 border-radius:10px;
 width:250px;
-text-align:center;
 }
 </style>
-
 </head>
 
 <body>
 
 <!-- MENU -->
-
 <div id="menu" class="screen active menu">
 <h1>CLICKRONIX</h1>
 <button onclick="startGame()">JOUER</button>
-<button onclick="openSettings()">PARAMÈTRES</button>
 </div>
 
 <!-- GAME -->
-
 <div id="game" class="screen">
 
 <div class="topbar">
-<button onclick="openSettings()">⚙️</button>
+<button onclick="resetGame()">⚙ RESET</button>
 </div>
 
 <div class="container">
 
-<!-- GAME PANEL -->
-
+<!-- GAME -->
 <div class="panel game">
 <h2 id="score">0</h2>
 <p>x<span id="mult">1</span></p>
@@ -155,11 +122,12 @@ text-align:center;
 <div>Clics: <span id="totalClicks">0</span></div>
 <div>DPS: <span id="dps">0</span></div>
 <div>Prestige: <span id="prestigeLv">0</span></div>
+<div>Rank: <span id="rank">Noob</span></div>
+<div>Grade: <span id="grade">Aucun</span></div>
 </div>
 </div>
 
 <!-- SHOP -->
-
 <div class="panel shop">
 <h3>BOUTIQUE</h3>
 
@@ -169,27 +137,24 @@ text-align:center;
 </div>
 
 <div class="section">
-<b>🤖 Automatisation</b>
+<b>🤖 Auto</b>
 <div class="upgrade" onclick="buyAuto()" id="autoUpgrade"></div>
 </div>
 
 <div class="section">
-<b>🌌 Évolution</b>
-<div class="upgrade" onclick="prestige()">Ascension (Prestige)</div>
+<b>🎖 Grades</b>
+
+<div class="upgrade" onclick="buyGrade('VIP')">VIP (5000 clics)</div>
+<div class="upgrade" onclick="buyGrade('ELITE')">ELITE (20000 clics)</div>
+<div class="upgrade" onclick="buyGrade('LEGEND')">LEGEND (100000 clics)</div>
+</div>
+
+<div class="section">
+<b>🌌 Prestige</b>
+<div class="upgrade" onclick="prestige()">Ascension</div>
 </div>
 
 </div>
-
-</div>
-</div>
-
-<!-- SETTINGS -->
-
-<div id="settings" class="modal">
-<div class="modalContent">
-<h3>Paramètres</h3>
-<button onclick="resetGame()">RESET</button>
-<button onclick="closeSettings()">FERMER</button>
 </div>
 </div>
 
@@ -199,10 +164,15 @@ text-align:center;
 let score=0, clickPower=1, auto=0;
 let costClick=10, costAuto=25;
 let totalClicks=0;
+
 let prestigeLevel=0;
 let multiplier=1;
 
-/* MENU */
+let rank="Noob";
+let grade="Aucun";
+let gradeBoost=1;
+
+/* START */
 function startGame(){
 document.getElementById("menu").classList.remove("active");
 document.getElementById("game").classList.add("active");
@@ -210,12 +180,11 @@ document.getElementById("game").classList.add("active");
 
 /* CLICK */
 document.getElementById("clickBtn").onclick=(e)=>{
-let gain=clickPower*multiplier;
-score+=gain;
+let gain = clickPower * multiplier * gradeBoost;
+score += gain;
 totalClicks++;
-float(e.clientX,e.clientY,"+"+Math.floor(gain));
 update();
-}
+};
 
 /* SHOP */
 function buyClick(){
@@ -236,53 +205,79 @@ update();
 }
 }
 
+/* GRADES */
+function buyGrade(type){
+
+if(type==="VIP" && totalClicks>=5000){
+grade="VIP"; gradeBoost=1.2;
+}
+
+if(type==="ELITE" && totalClicks>=20000){
+grade="ELITE"; gradeBoost=1.5;
+}
+
+if(type==="LEGEND" && totalClicks>=100000){
+grade="LEGEND"; gradeBoost=2;
+}
+
+update();
+}
+
+/* PRESTIGE */
 function prestige(){
-if(score>=1000){
+let cost = 1000 * (prestigeLevel + 1);
+
+if(score>=cost){
 prestigeLevel++;
-multiplier=1+prestigeLevel*0.2;
-score=0;clickPower=1;auto=0;
-costClick=10;costAuto=25;
+multiplier = 1 + prestigeLevel * 0.25;
+
+score=0;
+clickPower=1;
+auto=0;
+costClick=10;
+costAuto=25;
+grade="Aucun";
+gradeBoost=1;
+
 update();
 }
 }
 
-/* SETTINGS */
-function openSettings(){
-document.getElementById("settings").style.display="flex";
-}
-function closeSettings(){
-document.getElementById("settings").style.display="none";
-}
-function resetGame(){
-localStorage.clear();
-location.reload();
-}
-
-/* FLOAT */
-function float(x,y,t){
-let d=document.createElement("div");
-d.className="float";
-d.innerText=t;
-d.style.left=x+"px";
-d.style.top=y+"px";
-document.body.appendChild(d);
-setTimeout(()=>d.remove(),800);
+/* RANK */
+function updateRank(){
+if(totalClicks < 100) rank="Noob";
+else if(totalClicks < 1000) rank="Clicker";
+else if(totalClicks < 10000) rank="Pro Clicker";
+else if(totalClicks < 100000) rank="Elite";
+else rank="God Clicker";
 }
 
 /* UPDATE */
 function update(){
-document.getElementById("score").innerText=Math.floor(score);
-document.getElementById("mult").innerText=multiplier.toFixed(1);
 
-document.getElementById("clickUpgrade").innerText="Amplificateur Quantique ("+costClick+")";
-document.getElementById("autoUpgrade").innerText="Drone Neural ("+costAuto+")";
+updateRank();
+
+document.getElementById("score").innerText=Math.floor(score);
+document.getElementById("mult").innerText=multiplier.toFixed(2);
+
+document.getElementById("clickUpgrade").innerText="Amélioration ("+costClick+")";
+document.getElementById("autoUpgrade").innerText="Drone ("+costAuto+")";
 
 document.getElementById("totalClicks").innerText=totalClicks;
-document.getElementById("dps").innerText=auto*multiplier;
+document.getElementById("dps").innerText=auto * multiplier * gradeBoost;
 document.getElementById("prestigeLv").innerText=prestigeLevel;
+
+document.getElementById("rank").innerText=rank;
+document.getElementById("grade").innerText=grade;
 
 save();
 }
+
+/* AUTO */
+setInterval(()=>{
+score += auto * multiplier * gradeBoost;
+update();
+},1000);
 
 /* SAVE */
 function save(){
@@ -293,7 +288,7 @@ score,clickPower,auto,costClick,costAuto,totalClicks,prestigeLevel
 
 /* LOAD */
 function load(){
-let data=JSON.parse(localStorage.getItem("clickronix"));
+let data = JSON.parse(localStorage.getItem("clickronix"));
 if(data){
 score=data.score||0;
 clickPower=data.clickPower||1;
@@ -302,15 +297,15 @@ costClick=data.costClick||10;
 costAuto=data.costAuto||25;
 totalClicks=data.totalClicks||0;
 prestigeLevel=data.prestigeLevel||0;
-multiplier=1+prestigeLevel*0.2;
+multiplier=1+prestigeLevel*0.25;
 }
 }
 
-/* AUTO */
-setInterval(()=>{
-score+=auto*multiplier;
-update();
-},1000);
+/* RESET */
+function resetGame(){
+localStorage.clear();
+location.reload();
+}
 
 /* INIT */
 load();
